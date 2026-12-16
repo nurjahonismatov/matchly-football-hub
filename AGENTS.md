@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## MATCHLY architecture
+
+- Keep the production Telegram bot in `matchly/` as modular Python 3.12+ code; the TanStack app is only its web companion, so browser code never handles bot or football-provider secrets.
+- Treat API-Football as the sole source of football records: never invent fixtures, scores, lineups, statistics, standings, or probabilities when provider data is unavailable.
+- Keep PostgreSQL/SQLAlchemy as the bot's source of truth and Redis optional for caching/FSM; run one scheduler process unless distributed job locking is added.
+- Preserve English, Uzbek, and Russian keys together for every user- or admin-facing bot string.
