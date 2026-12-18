@@ -1,9 +1,7 @@
 # MATCHLY
 
-- [x] Build the multilingual aiogram bot and API-Football service layer.
-- [x] Add PostgreSQL models, repositories, migrations, and Docker deployment.
-- [x] Implement fixtures, live scores, favorites, voting, leagues, lineups, and predictions.
-- [x] Implement scheduled notifications and the secured administrator panel.
-- [ ] Build the MATCHLY web companion and interactive product preview (paused: workspace credits exhausted).
-- [x] Run the Python unit suite (10 passing); live Telegram/PostgreSQL/API integration still needs credentials and verification.
-- [x] Document credentials, setup, deployment, backups, and provider limitations.
+- [x] Build the multilingual Python bot, persistence, admin tools, and Docker instructions.
+- [ ] Finish the web companion with interactive Telegram preview and local-computer setup guide.
+- [ ] Check notification delivery rules and run the Python and web test suites.
+- [ ] Verify the companion in desktop and phone browsers.
+- [ ] Verify live Telegram, API-Football, and PostgreSQL integration (waiting on private credentials and the user’s running computer).
