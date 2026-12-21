@@ -59,6 +59,26 @@ docker compose logs -f bot
 
 Compose starts PostgreSQL 16, Redis 7, runs Alembic migrations, and then starts polling plus all scheduled jobs. Data survives restarts in named volumes. Stop with `docker compose down`; do not add `-v` unless you intentionally want to delete the database.
 
+Run the read-only connection check inside the running bot container:
+
+```bash
+docker compose exec bot python verify.py
+```
+
+It verifies Telegram identity and polling compatibility, API-Football access (one provider
+request), PostgreSQL migrations, and Redis when configured. It never sends a Telegram
+message or prints keys. Exit code 0 means these connection checks passed; exit code 1
+means configuration or connectivity needs attention. On a local Python install use
+`python verify.py`; `python verify.py --offline` checks configuration only, not connections.
+
+Your computer must remain running and online. Publishing the web companion does not
+start the Telegram bot, and its interactive preview does not save settings to the bot.
+
+After the connection check, open your bot in Telegram, send `/start`, select each language,
+check real fixtures, add a favorite club, and test a reminder and a final-score alert.
+These manual checks require your actual credentials and computer; automated unit tests
+are not evidence of live Telegram delivery.
+
 ## 5. Local Windows or Linux development
 
 Install Python 3.12+, PostgreSQL 16, and optionally Redis 7. Create a database and user, then:
@@ -96,7 +116,7 @@ pytest
 ruff check .
 ```
 
-Tests cover cache behavior, provider errors, callback validation, timezones, localization completeness, and empty provider responses. Add a staging bot and a provider test plan for end-to-end Telegram checks; never use production user IDs for automated broadcasts.
+Tests cover cache behavior, provider errors, callback validation, timezones, localization completeness, empty provider responses, personal voting, notification preferences, reminders, final-score delivery, and safe diagnostics. Add a staging bot and a provider test plan for end-to-end Telegram checks; never use production user IDs for automated broadcasts.
 
 ## Production deployment on a Linux VPS
 

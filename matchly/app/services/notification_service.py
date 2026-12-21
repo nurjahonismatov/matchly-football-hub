@@ -12,7 +12,7 @@ from app.database.repositories.matches import MatchRepository
 from app.database.repositories.notifications import NotificationRepository
 from app.services.football_api import FootballAPI, FootballAPIError
 from app.services.match_service import MatchService
-from app.utils.formatting import fixture_card, fixture_title
+from app.utils.formatting import esc, fixture_title
 from app.utils.localization import translate
 
 
@@ -98,18 +98,29 @@ class NotificationService:
                     if minutes in {15, 30, 60} and 0 <= seconds <= minutes * 60 and seconds > minutes * 60 - 90:
                         text = translate(user.language_code, "notifications.reminder", minutes=minutes, match=title)
                         await self._deliver(user, match.id, f"reminder_{minutes}", str(minutes), text)
-                if preferences.match_start and -60 <= seconds <= 60:
-                    text = translate(user.language_code, "notifications.started", match=title)
-                    await self._deliver(user, match.id, "match_start", "", text)
 
     async def process_live(self) -> None:
         if not await self.globally_enabled():
             return
         fixtures = await self.api.live_fixtures()
+        live_ids = {int(fixture["fixture"]["id"]) for fixture in fixtures}
+        async with self.session_factory() as session:
+            tracked = await MatchRepository(session).recently_started_for_followers()
+        for match in tracked:
+            if match.id not in live_ids:
+                try:
+                    fixture = await self.api.fixture(match.id)
+                except FootballAPIError:
+                    continue
+                if fixture is not None:
+                    fixtures.append(fixture)
         await self.matches.save_fixtures(fixtures)
         for fixture in fixtures:
             match_id = int(fixture["fixture"]["id"])
-            events = await self.api.events(match_id)
+            try:
+                events = await self.api.events(match_id)
+            except FootballAPIError:
+                events = []
             await self.matches.save_events(match_id, events)
             async with self.session_factory() as session:
                 repository = MatchRepository(session)
@@ -117,6 +128,12 @@ class NotificationService:
                 if match is None:
                     continue
                 recipients = await repository.followers(match)
+            status = fixture.get("fixture", {}).get("status", {}).get("short")
+            if status in {"1H", "2H", "ET", "P", "LIVE", "HT", "INT"}:
+                for user, preferences, settings in recipients:
+                    if settings.notifications_enabled and settings.favorite_notifications and preferences.match_start:
+                        text = translate(user.language_code, "notifications.started", match=fixture_title(fixture))
+                        await self._deliver(user, match_id, "match_start", "", text)
             for event in events:
                 if event.get("type") != "Goal":
                     continue
@@ -130,17 +147,16 @@ class NotificationService:
                             match=fixture_title(fixture),
                             home=score.get("home") if score.get("home") is not None else "—",
                             away=score.get("away") if score.get("away") is not None else "—",
-                            player=event.get("player", {}).get("name") or "—",
+                            player=esc(event.get("player", {}).get("name")),
                             minute=event.get("time", {}).get("elapsed") or "—",
                         )
                         await self._deliver(user, match_id, "goal", event_key, text)
-            status = fixture.get("fixture", {}).get("status", {}).get("short")
             kind = "halftime" if status == "HT" else "fulltime" if status in {"FT", "AET", "PEN"} else None
             if kind:
                 for user, preferences, settings in recipients:
+                    text = translate(user.language_code, f"notifications.{kind}", match=fixture_title(fixture), score=f"{fixture.get('goals', {}).get('home') if fixture.get('goals', {}).get('home') is not None else '—'}:{fixture.get('goals', {}).get('away') if fixture.get('goals', {}).get('away') is not None else '—'}")
                     enabled = preferences.halftime if kind == "halftime" else preferences.fulltime
                     if settings.notifications_enabled and settings.favorite_notifications and enabled:
-                        text = translate(user.language_code, f"notifications.{kind}", match=fixture_title(fixture), score=f"{fixture.get('goals', {}).get('home', '—')}:{fixture.get('goals', {}).get('away', '—')}")
                         await self._deliver(user, match_id, kind, "", text)
                     if kind == "fulltime" and settings.notifications_enabled and settings.favorite_notifications and preferences.final_score:
                         await self._deliver(user, match_id, "final_score", "", text)

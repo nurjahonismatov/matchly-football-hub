@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 
 from app.utils.callbacks import CallbackError, integer, parts
-from app.utils.formatting import event_lines, lineup_text, statistics_text, status_label
+from app.utils.formatting import event_lines, fixture_card, lineup_text, statistics_text, status_label
 from app.utils.timezone import kickoff_label, valid_timezone
 
 
@@ -29,3 +29,8 @@ def test_empty_api_sections_do_not_invent_data() -> None:
     assert "not been provided" in statistics_text([])
     assert event_lines([]) == "No match events have been provided yet."
     assert status_label("1H", 67) == "First half · 67′"
+
+
+def test_match_card_uses_provider_status_elapsed():
+    card = fixture_card({"fixture": {"status": {"short": "1H", "elapsed": 23}}}, "UTC")
+    assert "23′" in card

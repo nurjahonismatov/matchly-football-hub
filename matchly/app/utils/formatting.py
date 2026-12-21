@@ -58,7 +58,7 @@ def fixture_card(fixture: dict[str, Any], timezone_name: str) -> str:
         f"<b>{fixture_title(fixture)}</b>\n"
         f"<b>{score}</b>\n\n"
         f"🕒 {esc(kickoff)}\n"
-        f"📌 {esc(status_label(status.get('short', 'NS'), details.get('elapsed')))}"
+        f"📌 {esc(status_label(status.get('short', 'NS'), status.get('elapsed')))}"
     )
 
 

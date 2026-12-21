@@ -35,6 +35,20 @@ class MatchRepository:
         )
         return list((await self.session.execute(query)).all())
 
+    async def recently_started_for_followers(self) -> list[Match]:
+        """Keep following fixtures even after they disappear from the live feed."""
+        now = datetime.now(timezone.utc)
+        query = (
+            select(Match)
+            .join(FavoriteClub, FavoriteClub.club_id.in_([Match.home_club_id, Match.away_club_id]))
+            .where(
+                Match.kickoff_utc.between(now - timedelta(hours=6), now),
+                Match.status.not_in(["PST", "CANC", "ABD", "AWD", "WO"]),
+            )
+            .distinct()
+        )
+        return list((await self.session.scalars(query)).unique().all())
+
     async def recent_for_clubs(self, club_ids: list[int], limit: int = 20) -> list[Match]:
         if not club_ids:
             return []
